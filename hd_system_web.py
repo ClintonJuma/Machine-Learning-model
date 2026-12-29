@@ -52,18 +52,18 @@ def main():
         left, right = st.columns(2)
 
         with left:
-            age = st.number_input("Age (years)", min_value=15, max_value=100, value=45, step=1)
-            sex = st.selectbox("Sex (dataset encoding)", [0, 1], format_func=lambda x: "0" if x == 0 else "1")
+            age = st.number_input("Age (years)", min_value=15, max_value=80, value=45, step=1)
+            sex = st.selectbox("Sex (dataset encoding)", [0, 1], format_func=lambda x: "Female (0)" if x == 0 else "Male (1)")
             chest_pain = st.selectbox("Chest pain category (0–3)", [0, 1, 2, 3])
-            blood_pressure = st.number_input("Resting blood pressure", min_value=50, max_value=260, value=120, step=1)
-            cholesterol = st.number_input("Serum cholesterol", min_value=50, max_value=700, value=200, step=1)
+            blood_pressure = st.number_input("Resting blood pressure", min_value=94, max_value=200, value=120, step=1)
+            cholesterol = st.number_input("Serum cholesterol", min_value=131, max_value=290, value=200, step=1)
             fasting_blood_sugar = st.selectbox("Fasting blood sugar > 120 mg/dl (0/1)", [0, 1])
             resting_ecg = st.selectbox("Resting ECG category (0–2)", [0, 1, 2])
 
         with right:
-            max_heart_rate = st.number_input("Maximum heart rate", min_value=50, max_value=250, value=150, step=1)
+            max_heart_rate = st.number_input("Maximum heart rate", min_value=99, max_value=162, value=150, step=1)
             exercise_angina = st.selectbox("Exercise-induced angina (0/1)", [0, 1])
-            st_depression = st.number_input("ST depression", min_value=0.0, max_value=10.0, value=1.0, step=0.1)
+            st_depression = st.number_input("ST depression", min_value=0.0, max_value=4.4, value=1.0, step=0.1)
             slope = st.selectbox("Slope of peak exercise ST segment (0–2)", [0, 1, 2])
             major_vessels = st.selectbox("Number of major vessels (0–4)", [0, 1, 2, 3, 4])
             thalassemia = st.selectbox("Thalassemia category (1–3)", [1, 2, 3])
