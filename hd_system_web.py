@@ -2,7 +2,6 @@
 import numpy as np
 import pickle  # To load the model
 import streamlit as st
-import pandas as pd
 import requests
 import os
 
