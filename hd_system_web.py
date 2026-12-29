@@ -1,60 +1,104 @@
-# Importing required libraries
+from pathlib import Path
+import pickle
+
 import numpy as np
-import pickle  # To load the model
 import streamlit as st
-import requests
-import os
 
-# LOADING THE MODEL FROM GITHUB (RAW LINK)
-url = "https://raw.githubusercontent.com/ClintonJuma/Machine-Learning-model/main/heartdisease_model.sav"
+MODEL_PATH = Path(__file__).with_name("heartdisease_model.sav")
 
-# Define model file path
-model_filename = "heartdisease_model.sav"
+st.set_page_config(
+    page_title="Heart Disease Classification Demo",
+    page_icon="🫀",
+    layout="centered",
+)
 
-# Download the file if it doesn't exist
-if not os.path.exists(model_filename):
-    response = requests.get(url)
-    with open(model_filename, "wb") as f:
-        f.write(response.content)
+@st.cache_resource
+def load_model():
+    """Load the model artifact committed with this application."""
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            "heartdisease_model.sav is missing. Keep the model file beside this app."
+        )
+    with MODEL_PATH.open("rb") as model_file:
+        return pickle.load(model_file)
 
-# Load the saved model
-with open(model_filename, "rb") as f:
-    loaded_model = pickle.load(f)
+def predict(model, values):
+    """Pass features to the model in the exact order used during training."""
+    features = np.asarray(values, dtype=float).reshape(1, -1)
+    return int(model.predict(features)[0])
 
-# Prediction function
-def heart_disease_prediction(input_data):
-    input_data_as_numpy_array = np.array(input_data).reshape(1, -1)
-    prediction = loaded_model.predict(input_data_as_numpy_array)
-    return "The Person Has Heart Disease" if prediction[0] == 1 else "The Person Does Not Have Heart Disease"
-
-# Streamlit UI
 def main():
-    st.title("Heart Disease Prediction Machine Learning Model")
+    st.title("Heart Disease Classification")
+    st.caption("Interactive machine-learning project · Educational demonstration")
+    st.warning(
+        "This model is not a medical device and cannot diagnose, rule out, or predict "
+        "an individual's actual health status. Do not use this result for healthcare "
+        "decisions. Consult a qualified healthcare professional for medical concerns."
+    )
 
-    # Collecting user input
-    age = st.number_input("Age (15-80)", min_value=15, max_value=80, step=1)
-    sex = st.radio("Gender", [0, 1], format_func=lambda x: "Female" if x == 0 else "Male")
-    Chest_Pain = st.selectbox("Chest Pain Level (0-3)", [0, 1, 2, 3])
-    Blood_Pressure = st.number_input("Blood Pressure (94-200 mmHg)", min_value=94, max_value=200, step=1)
-    cholestoral = st.number_input("Cholesterol Level (131-290 mg/dl)", min_value=131, max_value=290, step=1)
-    Fasting_Blood_Sugar = st.radio("Fasting Blood Sugar > 120 mg/dl", [0, 1])
-    resting_electrocardiographic = st.selectbox("Resting ECG (0-2)", [0, 1, 2])
-    Maximum_Heart_Rate = st.number_input("Maximum Heart Rate (99-162)", min_value=99, max_value=162, step=1)
-    Excersize_Includes = st.radio("Exercise Induced Angina", [0, 1])
-    ST_Depression = st.number_input("ST Depression (0.0 - 4.4)", min_value=0.0, max_value=4.4, step=0.1)
-    Slope_of_Excersize = st.selectbox("Slope of Exercise (0-2)", [0, 1, 2])
-    Number_of_vessels = st.selectbox("Number of Major Vessels (0-4)", [0, 1, 2, 3, 4])
-    Thalassemia = st.selectbox("Thalassemia (1-3)", [1, 2, 3])
+    try:
+        model = load_model()
+    except Exception as exc:
+        st.error(f"The model could not be loaded: {exc}")
+        st.stop()
 
-    # Prediction
-    diagnosis = ""
-    if st.button("PREDICT"):
-        diagnosis = heart_disease_prediction([
-            age, sex, Chest_Pain, Blood_Pressure, cholestoral, Fasting_Blood_Sugar,
-            resting_electrocardiographic, Maximum_Heart_Rate, Excersize_Includes,
-            ST_Depression, Slope_of_Excersize, Number_of_vessels, Thalassemia
-        ])
-        st.success(diagnosis)
+    st.write(
+        "Enter the 13 input values below and select **Run prediction**. "
+        "The interface sends the values to the saved classification model."
+    )
 
-if __name__ == '__main__':
+    with st.form("prediction_form"):
+        st.subheader("Patient feature inputs")
+        left, right = st.columns(2)
+
+        with left:
+            age = st.number_input("Age (years)", min_value=15, max_value=100, value=45, step=1)
+            sex = st.selectbox("Sex (dataset encoding)", [0, 1], format_func=lambda x: "0" if x == 0 else "1")
+            chest_pain = st.selectbox("Chest pain category (0–3)", [0, 1, 2, 3])
+            blood_pressure = st.number_input("Resting blood pressure", min_value=50, max_value=260, value=120, step=1)
+            cholesterol = st.number_input("Serum cholesterol", min_value=50, max_value=700, value=200, step=1)
+            fasting_blood_sugar = st.selectbox("Fasting blood sugar > 120 mg/dl (0/1)", [0, 1])
+            resting_ecg = st.selectbox("Resting ECG category (0–2)", [0, 1, 2])
+
+        with right:
+            max_heart_rate = st.number_input("Maximum heart rate", min_value=50, max_value=250, value=150, step=1)
+            exercise_angina = st.selectbox("Exercise-induced angina (0/1)", [0, 1])
+            st_depression = st.number_input("ST depression", min_value=0.0, max_value=10.0, value=1.0, step=0.1)
+            slope = st.selectbox("Slope of peak exercise ST segment (0–2)", [0, 1, 2])
+            major_vessels = st.selectbox("Number of major vessels (0–4)", [0, 1, 2, 3, 4])
+            thalassemia = st.selectbox("Thalassemia category (1–3)", [1, 2, 3])
+
+        submitted = st.form_submit_button("Run prediction", type="primary", use_container_width=True)
+
+    if submitted:
+        values = [
+            age, sex, chest_pain, blood_pressure, cholesterol, fasting_blood_sugar,
+            resting_ecg, max_heart_rate, exercise_angina, st_depression,
+            slope, major_vessels, thalassemia,
+        ]
+        try:
+            result = predict(model, values)
+            st.subheader("Model output")
+            if result == 1:
+                st.error("The model classified this input as class 1.")
+            elif result == 0:
+                st.success("The model classified this input as class 0.")
+            else:
+                st.info(f"The model returned class {result}.")
+            st.caption(
+                "Class labels are reproduced from the saved educational model. "
+                "Their clinical meaning and reliability have not been independently validated."
+            )
+        except Exception as exc:
+            st.error(f"Prediction failed: {exc}")
+
+    with st.expander("About this project"):
+        st.write(
+            "This project demonstrates loading a previously trained scikit-learn "
+            "classification model, collecting structured inputs, and running model "
+            "inference through a Streamlit interface. The repository does not include "
+            "a verified training dataset, validation report, or performance assessment."
+        )
+
+if __name__ == "__main__":
     main()
